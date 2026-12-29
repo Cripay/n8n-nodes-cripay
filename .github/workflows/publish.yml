@@ -1,6 +1,6 @@
 # Publishes one version to npm, with proof of where it was built. Run by hand on the version's tag:
 #
-#   gh workflow run publish.yml --ref v1.0.1-npm -f sha256=<sha256 of the reviewed package, uncompressed>
+#   gh workflow run publish.yml --ref v1.0.1-npm-2 -f sha256=<sha256 of the reviewed package, uncompressed>
 #
 # The tag is v<version>, or v<version>-<suffix> when only this file changed after the version was tagged.
 #
@@ -32,7 +32,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      - run: npm ci --ignore-scripts
+      # The lock file was made with legacy-peer-deps, and "npm ci" accepts it only with the same setting.
+      - run: npm ci --ignore-scripts --legacy-peer-deps
       - run: npm run lint
       - run: npm run build
       - run: npm test
