@@ -1,9 +1,11 @@
 # Publishes one version to npm, with proof of where it was built. Run by hand on the version's tag:
 #
-#   gh workflow run publish.yml --ref v1.0.1 -f sha256=<sha256 of the reviewed package, uncompressed>
+#   gh workflow run publish.yml --ref v1.0.1-npm -f sha256=<sha256 of the reviewed package, uncompressed>
 #
-# Nothing else publishes: npm trusts only this file, in this repository, in the environment "npm", which takes only
-# version tags. There is no npm token.
+# The tag is v<version>, or v<version>-<suffix> when only this file changed after the version was tagged.
+#
+# NPM_TOKEN is a secret of the environment "npm", which takes only version tags. It is an npm token for this package
+# alone, made for one release and deleted right after it: between releases there is none.
 name: Publish
 
 on:
@@ -40,7 +42,7 @@ jobs:
           SHA256: ${{ inputs.sha256 }}
           TAG: ${{ github.ref_name }}
         run: |
-          test "$TAG" = "v$(node -p 'require("./package.json").version')"
+          test "${TAG%%-*}" = "v$(node -p 'require("./package.json").version')"
           test "$(gunzip -c ./*.tgz | sha256sum | cut -d' ' -f1)" = "$SHA256"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -68,3 +70,5 @@ jobs:
           SHA256: ${{ inputs.sha256 }}
         run: test "$(gunzip -c ./*.tgz | sha256sum | cut -d' ' -f1)" = "$SHA256"
       - run: npm publish ./*.tgz --provenance --access public --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
