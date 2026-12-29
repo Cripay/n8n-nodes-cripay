@@ -1,0 +1,140 @@
+import type { INodeProperties } from 'n8n-workflow';
+import { nameTheRequest } from './idempotency';
+
+const show = { show: { resource: ['paymentLink'], operation: ['create'] } };
+
+export const paymentLinkDescription: INodeProperties[] = [
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: { resource: ['paymentLink'] } },
+		options: [
+			{
+				name: 'Create',
+				value: 'create',
+				action: 'Create a payment link',
+				description: 'A page you can send to one person or to many. Each visit pays on its own.',
+				routing: {
+					request: { method: 'POST', url: '/v1/payment-links' },
+					send: { preSend: [nameTheRequest] },
+				},
+			},
+		],
+		default: 'create',
+	},
+	{
+		displayName: 'Title',
+		name: 'title',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: 'Pro plan',
+		displayOptions: show,
+		description: 'What the customer pays for, as they see it',
+		routing: { send: { type: 'body', property: 'title' } },
+	},
+	{
+		displayName: 'Price',
+		name: 'pricing',
+		type: 'options',
+		options: [
+			{ name: 'Fixed', value: 'fixed' },
+			{ name: 'The Customer Writes It', value: 'open', description: 'For tips, donations and deposits' },
+		],
+		default: 'fixed',
+		displayOptions: show,
+		description: 'Who sets the amount',
+	},
+	{
+		displayName: 'Amount',
+		name: 'amount',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: '25.00',
+		displayOptions: { show: { ...show.show, pricing: ['fixed'] } },
+		description: 'The price in the currency below',
+		routing: { send: { type: 'body', property: 'amount' } },
+	},
+	{
+		displayName: 'Minimum Amount',
+		name: 'minAmount',
+		type: 'string',
+		required: true,
+		default: '1.00',
+		displayOptions: { show: { ...show.show, pricing: ['open'] } },
+		description: 'The least the customer can write, in the currency below',
+		routing: { send: { type: 'body', property: 'min_amount' } },
+	},
+	{
+		displayName: 'Currency',
+		name: 'currency',
+		type: 'string',
+		required: true,
+		default: 'USD',
+		displayOptions: show,
+		description: 'Three-letter code of the currency the price is in, such as USD, EUR or BRL',
+		routing: { send: { type: 'body', property: 'currency', value: '={{$value.toUpperCase()}}' } },
+	},
+	{
+		displayName: 'Additional Fields',
+		name: 'additionalFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: show,
+		options: [
+			{
+				displayName: 'Ask for Email',
+				name: 'collectEmail',
+				type: 'boolean',
+				default: false,
+				description: 'Whether the customer writes their email before paying',
+				routing: { send: { type: 'body', property: 'collect_email' } },
+			},
+			{
+				displayName: 'Closes At',
+				name: 'expiresAt',
+				type: 'dateTime',
+				default: '',
+				description: 'After this moment the link takes no more payments',
+				routing: {
+					send: {
+						type: 'body',
+						property: 'expires_at',
+						value: '={{$value ? new Date($value).toISOString() : undefined}}',
+					},
+				},
+			},
+			{
+				displayName: 'Description',
+				name: 'description',
+				type: 'string',
+				default: '',
+				description: 'A longer text under the title',
+				routing: { send: { type: 'body', property: 'description', value: '={{$value || undefined}}' } },
+			},
+			{
+				displayName: 'Maximum Uses',
+				name: 'maxUses',
+				type: 'number',
+				typeOptions: { minValue: 1 },
+				default: 1,
+				description: 'How many times it can be paid. Without this field there is no limit.',
+				routing: { send: { type: 'body', property: 'max_uses' } },
+			},
+			{
+				displayName: 'Return URL',
+				name: 'successUrl',
+				type: 'string',
+				default: '',
+				placeholder: 'https://shop.example/thanks',
+				description:
+					'Where the checkout sends the customer after paying. Reaching it is not proof of payment: use Cripay Trigger for that.',
+				routing: { send: { type: 'body', property: 'success_url', value: '={{$value || undefined}}' } },
+			},
+		],
+	},
+];
